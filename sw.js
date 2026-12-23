@@ -1,5 +1,5 @@
 // أحدث نسخة من النت الأول، ولو مفيش نت يفتح آخر نسخة محفوظة
-const C="daftar-5";
+const C="daftar-6";
 self.addEventListener("install",e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(["./","manifest.json","icon.png","cloud.js"])))});
 self.addEventListener("activate",e=>e.waitUntil(self.clients.claim()));
 self.addEventListener("fetch",e=>{const u=new URL(e.request.url);if(e.request.method!=="GET"||u.origin!==location.origin||u.pathname.endsWith(".mp4"))return;
