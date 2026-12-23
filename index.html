@@ -185,6 +185,15 @@ dialog[open]{animation:dlg .26s cubic-bezier(.2,.8,.3,1.1)}dialog[open]::backdro
 }
 #toast{border:2px solid var(--gold);position:fixed;bottom:calc(18px + env(safe-area-inset-bottom));inset-inline:16px;margin:auto;width:fit-content;max-width:calc(100% - 32px);background:var(--mint);color:var(--ink);border-radius:8px;padding:10px 18px;font-weight:700}
 #print{display:none}
+.ccard{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;border-color:var(--in);background:#EFF7F0}.ccard>div:first-child{flex:1 1 260px}.ccard p{margin:0;color:var(--mut);font-size:15px}
+.cwhy{list-style:none;margin:10px 0 14px;padding:0;display:grid;gap:6px;font-weight:600}.cwhy li::before{content:"✓";color:var(--in);font-weight:900;margin-inline-end:8px}
+.cg{width:100%;background:var(--in);border-color:var(--in);color:#fff}.cor{text-align:center;color:var(--mut);margin:10px 0 4px;font-size:14px}
+.cl{display:flex;flex-wrap:wrap;gap:4px 18px;margin:6px 0 0}.cl button{background:none;border:0;padding:6px 0;min-height:44px;color:var(--link);font-weight:700;text-decoration:underline}.cl .out{color:var(--out)}
+.cpriv{margin:8px 0 12px;font-size:15px}.cpriv summary{cursor:pointer;font-weight:700;color:var(--link);min-height:44px;display:flex;align-items:center}.cpriv p{margin:0 0 8px}
+.ccode{font:800 clamp(14px,4.4vw,20px)/1.6 ui-monospace,Consolas,monospace;white-space:nowrap;background:#EFF7F0;border:1px dashed var(--in);border-radius:8px;text-align:center;padding:10px;user-select:all;overflow-wrap:anywhere}
+.cchk{display:flex;gap:10px;align-items:center;font-weight:700;min-height:44px}.cchk input{width:22px;height:22px;flex:none}
+.cwho{display:grid;gap:2px}.cwho b{text-align:right;overflow-wrap:anywhere}.cwho span{color:var(--mut)}.cbtns{display:flex;flex-wrap:wrap;gap:8px}a.btn{display:inline-flex;align-items:center;text-decoration:none}
+#acctBtn::after{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-inline-start:6px;background:var(--in)}#acctBtn[data-s=no]::after{background:var(--gold);box-shadow:0 0 0 1px #8A6A1C}#acctBtn[data-s=bad]::after{background:var(--out)}
 @media(max-width:520px){.bar{padding-bottom:8px}.menu{padding:8px 4px;font-size:13.5px;white-space:nowrap}.brand{font-size:18px;gap:7px}.brand img{width:38px;height:42px}.brand small{font-size:12px}.bar{gap:8px 6px}.nav{order:3;width:100%}.nav button{flex:1 1 auto;padding:8px 6px;white-space:nowrap}.cash b{font-size:31px}.tabs button{font-size:15px;padding:8px 6px}}
 @media(max-width:384px){.brand{font-size:16px;gap:5px}.brand img{width:33px;height:36px}.brand small{font-size:11px}.menu{font-size:12.5px;padding:8px 3px}.bar{padding-inline:12px;column-gap:4px}}
 @media print{body{background:#fff}header,main,#toast,dialog{display:none!important}#print{display:block}#print h2{margin:18px 0 4px}@page{size:A4;margin:14mm}tr{break-inside:avoid}}
@@ -222,7 +231,7 @@ function load(){try{const s=localStorage.getItem(KEY);if(s){const d=JSON.parse(s
 function mir(mode,fn){return new Promise((ok,no)=>{const q=indexedDB.open(KEY+"-copy",1);q.onupgradeneeded=()=>q.result.createObjectStore("k");q.onerror=()=>no(q.error);q.onsuccess=()=>{const d=q.result,t=d.transaction("k",mode),x=fn(t.objectStore("k"));t.oncomplete=()=>{d.close();ok(x.result)};t.onerror=t.onabort=()=>{d.close();no(t.error)}}})}
 let copyReady=null;
 function recover(){copyReady=mir("readonly",k=>k.get("db")).then(t=>{const d=t&&JSON.parse(t);if(valid(d)&&(+d.rev||0)>(+db.rev||0)){db=fix(d);try{localStorage.setItem(KEY,t)}catch(e){}render()}else if(db.rev&&!t)return mir("readwrite",k=>k.put(JSON.stringify(db),"db"))}).catch(()=>{});return copyReady}
-function save(){db.rev=Math.max(Date.now(),(+db.rev||0)+1);const snap=JSON.stringify(db);(copyReady||Promise.resolve()).then(()=>mir("readwrite",k=>k.put(snap,"db"))).catch(()=>{});try{localStorage.setItem(KEY,snap);canSave=true}catch(e){canSave=false}}
+function save(){db.rev=Math.max(Date.now(),(+db.rev||0)+1);const snap=JSON.stringify(db);(copyReady||Promise.resolve()).then(()=>mir("readwrite",k=>k.put(snap,"db"))).catch(()=>{});try{localStorage.setItem(KEY,snap);canSave=true}catch(e){canSave=false}window.cloudDirty?.()}
 load();try{localStorage.setItem(KEY+"-t","1");localStorage.removeItem(KEY+"-t")}catch(e){canSave=false}
 addEventListener("storage",e=>{if(e.key===KEY&&!dlg.open){load();fix(db);render()}});
 let ui={view:"projects",pid:null,tab:"sum",trade:null,q:"",stage:null,cl:null,from:null};
@@ -268,6 +277,7 @@ function paint(){
  document.querySelectorAll(".nav button").forEach(b=>b.dataset.v===ui.view?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current"));
  let h=canSave?"":`<div class="note" style="margin:0 0 14px">الحفظ التلقائي مش شغال في المكان ده. افتح الملف من متصفح زي Chrome، أو نزّل نسخة احتياطية قبل ما تقفل.</div>`;
 if(onPhoneTab&&ui.view==="projects"&&!ui.pid)h+=`<div class="note" style="margin:0 0 14px">قبل ما تسجل شغلك على الآيفون: دوس زرار المشاركة في Safari، وبعدها "إضافة إلى الشاشة الرئيسية"، وافتح البرنامج من الأيقونة. من غيرها Safari ممكن يمسح البيانات لو ما فتحتوش أسبوع.</div>`;
+ if(ui.view==="projects"&&!P()&&window.cloudCard)h+=cloudCard();
  h+=ui.view==="cup"?cupView():ui.view==="clients"?clientsView():P()?projView(P()):homeView();
  $("#main").innerHTML=h;
 }
@@ -513,5 +523,6 @@ document.addEventListener("change",e=>{if(e.target.dataset.c==="st"){const p=P()
 document.addEventListener("input",e=>{if(e.target.id==="cq"){ui.q=e.target.value;$("#clin").innerHTML=clientList()}if("num" in e.target.dataset)liveInput(e.target);if(e.target.id==="q"){ui.q=e.target.value;const t=document.createElement("div");t.innerHTML=cupView();$("#cupin").replaceWith(t.querySelector("#cupin"))}});
 fix(db);ui.fx="enter";render();recover();if(!seen()&&location.protocol!=="file:")openIntro();if(location.protocol==="file:")$("#introBtn").hidden=true;
 </script>
+<script src="cloud.js" defer></script>
 <script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
 </body></html>
